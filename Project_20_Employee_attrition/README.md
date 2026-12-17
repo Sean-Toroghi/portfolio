@@ -1,7 +1,9 @@
 # Employee Attrition Prediction: GBDT + Neural Network Ensembles
+__Summary__: Predicting employee attrition (binary, evaluated with **ROC AUC**) using out-of-fold (OOF) stacking and blending of gradient-boosted trees and PyTorch tabular networks.
 
-Predicting employee attrition (binary, evaluated with **ROC AUC**) using out-of-fold (OOF) stacking
-and blending of gradient-boosted trees and PyTorch tabular networks.
+__Introduction__
+
+This project employs a family of GBDT and Neural Network architecture, and utilizes ensemble approach to develop a model to predict employee attrition evaluated by ROC-AUC. At the first step, a comprehensive EDA is performed. In the next step, using the findings from EDA, I performed feature engineering generating __XX__ new features. In the next step, the features are pruned and two family of models (GBDT and NN) are utilized and trained via OOF approach. The result then blended into a single model to generate the inference. 
 
 ## Approach
 | Notebook | What it does |
@@ -12,9 +14,9 @@ and blending of gradient-boosted trees and PyTorch tabular networks.
 ## Results
 | Model family | CV AUC |
 |---|---|
-| GBDT ensemble | _fill in_ |
-| NN ensemble | _fill in_ |
-| Blended | _fill in_ |
+| GBDT ensemble |  |
+| NN ensemble |  |
+| Blended |  |
 
 ## Reproduce
 1. Put `train.csv` and `test.csv` in `data/`.
