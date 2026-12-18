@@ -23,3 +23,30 @@ __Dataset__
   - systemic therapies, settings, best response, and discontinuation reason.
   - radiotherapy courses and irradiated anatomical sites.
   - surgeries and post-surgical residual disease status.
+
+
+⚠️ Challenge: domain shift across study types:
+- Training set contains exclusively observational registry patients (`STUDYTYPE = 2`).
+- Inference needs to be done on a real-world test set that contains a mix of observational (`STUDYTYPE = 2`) and interventional clinical trial patients (`STUDYTYPE = 1`).
+
+🥇__Model development strategies__
+- Alias Column Filtering: Columns that are all-zero or all-NaN in train.csv (such as THERAPY5 and 59 other STUDYTYPE = 1 alias features) are detected dynamically and excluded from modeling to prevent undefined weights or spurious splits.
+- Systematic Missingness Guard: QRSINTERV and PRINTERV in ECG.csv are always missing for STUDYTYPE = 1 and are explicitly excluded so models cannot use missingness as a proxy for study type.
+- Uncoded SAE Flags: Patients with SAECOUNT > 0 whose MedDRA SOC/HLG terms were pruned during de-identification are captured via an explicit SAE_UNCODED_POSITIVE_FLAG.
+- Rerun-Safe Dynamic I/O: No hardcoded row counts, IDs, or table assumptions—runs identically on the 6-row synthetic schema test set and the full hidden rerun cohort.
+
+
+🧠 __Modeling Approach__
+- Leakage-Free Feature Engineering:
+  - All longitudinal rows are filtered to <= 99 days prior to aggregation.
+  - Extracted temporal summaries: mean, std, min, max, first, last, delta (last - first), and recency (99 - last_day).
+  - Derived clinical proxies: BMI trajectory and outlier-clipped QTCFTIME (with an extreme-value flag).
+- Validation Strategy:
+  - 5-Fold Event-and-Time-Quantile Stratified K-Fold to maintain balanced censoring rates and follow-up durations across folds.
+- Survival Ensemble:
+  - Penalized Cox Proportional Hazards (CoxPHSurvivalAnalysis) for interpretable linear log-hazard drivers.
+  - Gradient Boosted Survival Analysis (GradientBoostingSurvivalAnalysis) for nonlinear interactions.
+  - Random Survival Forest (RandomSurvivalForest) for variance reduction.
+  - Rank-averaged ensemble predictions for scale-invariant risk ranking.
+- Driver Analysis:
+  - Top positive/negative hazard drivers extracted from out-of-fold penalized Cox coefficients alongside estimated median PFS correlation checks.
