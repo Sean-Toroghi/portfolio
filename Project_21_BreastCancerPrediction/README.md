@@ -50,3 +50,71 @@ __🧠 Modeling Approach__
   - Rank-averaged ensemble predictions for scale-invariant risk ranking.
 - Driver Analysis:
   - Top positive/negative hazard drivers extracted from out-of-fold penalized Cox coefficients alongside estimated median PFS correlation checks.
+
+---
+## Key Engineering Highlights
+
+* **Domain-Shift Hardening (`STUDYTYPE=2` → `STUDYTYPE=1 & 2`):**
+  * Training contains only observational registry records (`STUDYTYPE=2`), while test data mixes registry and interventional trial (`STUDYTYPE=1`) cohorts.
+  * Explicitly strips `STUDYTYPE` and study-alias columns (`STUDY_*`, train-zero/constant columns—filtering **291 → 231** static features before in-fold pruning).
+  * Clips physiological outliers (e.g., `QTCFTIME` to `[250, 650]`) and encodes per-visit missingness fractions rather than relying on fragile trial-specific visit cadence.
+* **Leakage-Free In-Fold Pipeline:**
+  * All imputers, scalers, sequence normalizers, and **Top-K Spearman static feature selection (`K=64`)** are fit strictly inside each fold of a **5-fold Stratified CV** (stratified on event status × survival-time quartiles).
+* **Multi-Variant × Multi-Seed GRU Architecture:**
+  * **3 complementary GRU variants × 3 seeds each** (45 total models averaged in rank space):
+    * **`attn_gru`:** Event-level GRU with additive temporal attention pooling + last-valid-token concatenation + static residual skip.
+    * **`coarse_gru`:** Protocol-agnostic summary GRU over 3 coarse time windows (`[<=0d, 1–49d, 50–99d]`) to stay resilient under shifted trial visit schedules.
+    * **`res_gru`:** Compact regularized GRU with a direct L2-regularized linear skip path from static features to hazard logits as a safe fallback for sparse sequences.
+* **Discrete-Time Survival Objective:**
+  * Joint loss combining **censored binary cross-entropy (NLL)** across 8 quantile time bins, **second-difference log-hazard smoothness**, and **softplus pairwise ranking loss**.
+* **Production & Rerun Safety:**
+  * Decoupled `DATA_ROOT` (read-only mount) and `OUTPUT_DIR` (writable artifacts).
+  * Dual-T4 `nn.DataParallel` training with clean `unwrap_model` checkpointing, `tqdm` monitoring, cosine LR annealing, and strict `USUBJID` alignment assertions.
+ 
+---
+
+
+## Architecture Flow
+
+```text
+Longitudinal CSVs (<= Day 99)                 Static Baseline CSV
+  [VS, ECOG, ECG, QS1, QS2]                 [STUDYTYPE & Aliases Stripped]
+            │                                            │
+   ┌────────┴────────┐                         In-Fold Top-K Pruning
+   │                 │                         + Median Impute / Scale
+Event-Level     Coarse Windows                           │
+Seq (N,64,22)   (N,3,38)                                 │
+   │                 │                                   │
+   ├─► attn_gru ─────┤                                   │
+   ├─► res_gru  ─────┼──► Fusion + Static Residual Skip ─┘
+   └─► coarse_gru ───┘               │
+                                     ▼
+                       8-Bin Discrete-Time Hazards
+                       S(t_k) = ∏ (1 - h_j)
+                       Risk = -mean(S(t_k))
+                                     │
+                                     ▼
+                     Rank-Normalized Blending
+              (Multi-GRU + CoxPH + GBSurvival + RSF)
+```
+
+---
+
+## Results & Progression
+
+| Model / Stage | Features / Setup | OOF Harrell C-index | Notes |
+| :--- | :--- | :---: | :--- |
+| Initial Deep Temporal Baseline | 231 static + 1× GRU (`mean pool`, 1 seed) | **0.5870** | Baseline proof-of-concept |
+| Multi-GRU Ensemble | Top-64 in-fold static + 3 GRU variants × 3 seeds | *Run pending* | Adds `attn_gru`, `coarse_gru`, `res_gru` |
+| Final Rank Blend | `CoxPH` + `GBSurvival` + `RSF` + `temporal_deep` | *Run pending* | Optimized via OOF rank-grid search |
+
+
+---
+
+ 
+
+---
+
+## Tech Stack
+
+`Python` • `PyTorch` • `scikit-survival` • `scikit-learn` • `NumPy` • `Pandas` • `SciPy`  
