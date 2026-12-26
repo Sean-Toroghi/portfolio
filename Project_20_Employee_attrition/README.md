@@ -26,4 +26,4 @@ This project employs a family of GBDT and Neural Network architecture, and utili
 
 ## EDA
 
-[EDA]([https://github.com/Sean-Toroghi/portfolio/blob/main/Project_20_Employee_attrition/src/Employee%20Attrition%20EDA%20Report.html](https://github.com/Sean-Toroghi/portfolio/tree/main/Project_20_Employee_attrition/reports#readme))
+[EDA](https://github.com/Sean-Toroghi/portfolio/tree/main/Project_20_Employee_attrition/reports#readme)
