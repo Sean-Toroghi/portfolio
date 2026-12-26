@@ -556,9 +556,9 @@ Raw-feature LightGBM holdout AUC: 0.83701 (best iteration 390)
 
 ![LightGBM Baseline](figures/eda_plot_10.png)
 
-## Modeling Recommendations
+## Modeling approach
 
-- Use stratified cross-validation and include PR-AUC and threshold-sensitive metrics.
+- Employ stratified cross-validation and include PR-AUC and threshold-sensitive metrics.
 
 - Compare nonlinear transformations for years since promotion, overtime hours and travel days.
 
