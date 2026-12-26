@@ -23,4 +23,7 @@ This project employs a family of GBDT and Neural Network architecture, and utili
 2. `pip install -r requirements.txt`
 3. Run notebook 01, then 02 (02 picks up `outputs/oof_all.csv` automatically).
 
-Data is not included. See the source competition or dataset page for the licence and download link.
+
+## EDA
+
+[EDA](https://github.com/Sean-Toroghi/portfolio/blob/main/Project_20_Employee_attrition/src/Employee%20Attrition%20EDA%20Report.html)
